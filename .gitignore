@@ -1,0 +1,15 @@
+output/
+version.h
+html_data.c
+html_data.h
+*.bin
+*.ihx
+*.img
+*.rel
+*.lst
+*.sym
+*.map
+*.mem
+*.rst
+*.lk
+*.asm.tmp

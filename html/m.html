@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#f8fafc">
+<title>交换机 · 手机版</title>
+<style>
+:root{--bg:#eef1f5;--card:#fff;--fg:#23272e;--fg2:#7a8494;--bd:#dde3ea;--ok:#2e9e5b;--warn:#c98a1b;--bad:#c0392b;--ac:#2b6cb0;--sel:#e3eefb}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:15px;line-height:1.55;padding-bottom:36px}
+header{position:sticky;top:0;z-index:9;background:#f8fafc;border-bottom:1px solid var(--bd);padding:10px 14px;display:flex;align-items:center;gap:9px}
+header .dot{width:9px;height:9px;border-radius:50%;background:var(--fg2);flex:none}
+header .dot.on{background:var(--ok)}
+header h1{font-size:16px;font-weight:650;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{font-size:13px;padding:5px 13px;border:1px solid var(--bd);border-radius:9px;background:#fff;color:var(--fg)}
+main{padding:12px 12px 0}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:13px;padding:13px;margin-bottom:12px}
+.card>h2{font-size:13px;color:var(--fg2);margin-bottom:9px;display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.card>h2 .hint{font-weight:400;font-size:12px}
+.stat{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.stat b{font-size:20px}
+.bar{height:12px;border-radius:7px;background:#e8edf3;overflow:hidden;margin-bottom:10px}
+.bar i{display:block;height:100%;width:0;background:var(--ok);border-radius:7px;transition:width .6s}
+.kv{display:flex;justify-content:space-between;padding:3px 0;font-size:14px}
+.kv span{color:var(--fg2)}
+.ports{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pt{display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid var(--bd);border-radius:10px;padding:8px 4px;background:#f7f9fb;cursor:pointer;user-select:none}
+.pt b{font-size:14px}
+.pt small{font-size:11px;color:var(--fg2);text-align:center;min-height:16px}
+.pt i{font-size:10px;font-style:normal;color:#fff;border-radius:9px;padding:1px 7px;background:var(--fg2)}
+.pt.up{border-color:var(--ok)}
+.pt.up i{background:var(--ok)}
+.pt.g1{border-color:var(--warn)}
+.pt.g1 i{background:var(--warn)}
+.pt.sfp{background:#f2f4f8}
+.pt.sfp b{color:#5b6b7e}
+.lg{border:1px solid var(--bd);border-radius:10px;padding:9px;margin-bottom:9px}
+.lg h3{font-size:14px;margin-bottom:7px;display:flex;justify-content:space-between;align-items:center}
+.lg .lgs{display:flex;flex-wrap:wrap;gap:6px}
+.lg label{display:inline-flex;align-items:center;gap:4px;font-size:13px;border:1px solid var(--bd);border-radius:8px;padding:4px 9px;background:#f7f9fb}
+.lg label.ck{border-color:var(--ac);background:var(--sel)}
+.lg .lga{display:flex;gap:8px;margin-top:8px}
+.lg .st{font-size:11px;font-weight:600;border-radius:9px;padding:1px 8px}
+.lg .st.st0{color:var(--fg2);background:#eef1f5}
+.lg .st.st1{color:var(--ok);background:#e6f4ec}
+.lg .st.st2{color:var(--warn);background:#faf0e0}
+.lg label.up{border-color:var(--ok)}
+button{font-size:14px;padding:8px 12px;border:1px solid var(--bd);border-radius:9px;background:#fff;color:var(--fg);flex:1}
+button.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+button:disabled{opacity:.5}
+input{width:100%;font-size:15px;padding:7px 9px;border:1px solid var(--bd);border-radius:9px;background:#fff;color:var(--fg);margin-bottom:8px}
+.row{display:flex;gap:8px}
+.row button{flex:1}
+.small{font-size:12px;color:var(--fg2);margin-top:6px}
+footer{text-align:center;padding:14px;color:var(--fg2)}
+footer a{color:var(--ac);font-size:13px;text-decoration:none}
+#msg{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#23272e;color:#fff;padding:8px 16px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .25s;z-index:99;pointer-events:none;max-width:86vw;text-align:center}
+#msg.show{opacity:.95}
+</style>
+</head>
+<body>
+<header><span class="dot" id="dot"></span><h1 id="ttl">FG-4GT-2SX 管理型交换机</h1><button onclick="location.reload()">刷新</button></header>
+<main>
+  <section class="card">
+    <h2>运行状态</h2>
+    <div class="stat"><span>CPU 占用率（实时，不保存）</span><b id="cpuV">--</b></div>
+    <div class="bar"><i id="cpuF"></i></div>
+    <div class="kv"><span>管理 IP</span><b id="kIp">--</b></div>
+    <div class="kv"><span>子网掩码</span><b id="kNm">--</b></div>
+    <div class="kv"><span>网关</span><b id="kGw">--</b></div>
+    <div class="kv"><span>MAC 地址</span><b id="kMac">--</b></div>
+    <div class="kv"><span>固件版本</span><b id="kVer">--</b></div>
+  </section>
+
+  <section class="card">
+    <h2>端口状态<span class="hint" id="ptHint">点击可看详情</span></h2>
+    <div class="ports" id="ports"></div>
+  </section>
+
+  <section class="card">
+    <h2>链路聚合（LAG）<span class="hint">勾选成员 → 应用</span></h2>
+    <div id="lags"></div>
+    <div class="small">聚合组的成员口速率需一致；对端设备也要配置相同的聚合组。不要把正在管理本交换机的口加进组里。</div>
+  </section>
+
+  <section class="card">
+    <h2>访问控制（ACL）<span class="hint">关闭=零开销</span></h2>
+    <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:14px">
+      <input type="checkbox" id="mAcEn" style="width:auto;margin:0"> 启用 ACL
+    </label>
+    <div class="small" style="margin-bottom:6px">作用端口（勾选）：</div>
+    <div id="mAcPorts" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px"></div>
+    <div id="mAcRules"></div>
+    <div class="row" style="margin-top:8px"><button class="pri" onclick="mApplyAcl()">应用 ACL</button></div>
+    <div class="small">每条规则匹配后执行动作。详细编辑（MAC / IP / 端口 / 协议）请在电脑版「安全」页进行。配置立即生效，重启前请保存配置。</div>
+  </section>
+
+  <section class="card">
+    <h2>风暴抑制<span class="hint">广播/组播风暴保护</span></h2>
+    <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:14px">
+      <input type="checkbox" id="mStEn" style="width:auto;margin:0"> 启用风暴抑制
+    </label>
+    <div class="small" style="margin-bottom:6px">作用端口（勾选）：</div>
+    <div id="mStPorts" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px"></div>
+    <div class="small" style="margin-bottom:4px">各类限速（Mbps，0=不限）：</div>
+    <input id="mStB" placeholder="广播 建议 10">
+    <input id="mStM" placeholder="组播 建议 10">
+    <input id="mStU" placeholder="未知单播 建议 10">
+    <input id="mStUM" placeholder="未知组播 建议 10">
+    <div class="row"><button class="pri" onclick="mApplyStorm()">应用风暴设置</button></div>
+    <div class="small">风暴流量超过限速的帧会被硬件丢弃；若正常业务被误杀，请调大数值。</div>
+  </section>
+
+  <section class="card">
+    <h2>NTP 时间同步<span class="hint" id="mNtpSt">未同步</span></h2>
+    <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:14px">
+      <input type="checkbox" id="mNtpEn" style="width:auto;margin:0"> 启用 NTP
+    </label>
+    <input id="mNtpIp" placeholder="NTP 服务器 IP，如 192.168.3.1">
+    <input id="mNtpIv" placeholder="同步间隔（秒）3600">
+    <div class="kv"><span>当前时间</span><b id="mNtpNow">--</b></div>
+    <div class="row" style="margin-top:6px"><button class="pri" onclick="mApplyNtp()">应用 NTP 设置</button></div>
+    <div class="small">芯片没有时钟电池，断电后时间清零，开机后需重新同步。</div>
+  </section>
+
+  <section class="card">
+    <h2>网络设置</h2>
+    <input id="iIp" placeholder="管理 IP，如 192.168.3.247">
+    <div class="row">
+      <input id="iNm" placeholder="掩码 255.255.255.0" style="flex:1.2">
+      <input id="iGw" placeholder="网关 192.168.3.1" style="flex:1.2">
+    </div>
+    <div class="row"><button class="pri" onclick="applyNet()">应用网络设置</button></div>
+    <div class="small">修改后请点下方“保存配置”，否则重启后恢复。改 IP 后请用新地址重新访问。</div>
+  </section>
+
+  <section class="card">
+    <h2>管理密码</h2>
+    <input id="iPw" type="password" placeholder="输入新密码（留空 = 不修改）">
+    <div class="row"><button class="pri" onclick="applyPw()">修改密码</button></div>
+  </section>
+
+  <section class="card">
+    <h2>系统</h2>
+    <div class="row">
+      <button onclick="saveCfg()">保存配置</button>
+      <button onclick="reboot()" style="color:var(--bad)">重启交换机</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>固件升级<span class="hint">.bin 文件</span></h2>
+    <input type="file" id="iFw" accept=".bin">
+    <div class="row"><button class="pri" id="bFw" onclick="doFw()" disabled>上传并升级</button></div>
+    <div class="small" id="fwSt">上传后自动校验，校验通过会重启并应用新固件，期间请勿断电。</div>
+  </section>
+</main>
+<footer><a href="/index.html?pc">切换到电脑版界面</a> · FG-4GT-2SX · RTLPlayground · 开发者 zakozako2233</footer>
+<div id="msg"></div>
+<script>
+var S={ports:[],physToLog:[],info:{}};
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function toast(t,ok){var m=$("msg");m.textContent=t;m.classList.add("show");clearTimeout(m._t);m._t=setTimeout(function(){m.classList.remove("show")},2400);m.style.background=ok?"var(--ok)":"#23272e"}
+function api(p,o){return fetch(p,o).then(function(r){if(r.status===401){location.href="/login.html";throw new Error("401")}return r})}
+function postCmd(c){return api("/cmd",{method:"POST",body:c})}
+function postCmds(a){var i=0;function nx(){if(i>=a.length)return Promise.resolve();return postCmd(a[i++]).then(nx)}return nx()}
+
+var LINKS=["Down","10M","100M","1000M","500M","10G","2.5G","5G"];
+function linkTxt(l){var n=parseInt(l,10);return LINKS[n]||"-"}
+
+function renderPorts(){
+  var w=$("ports");w.innerHTML="";
+  S.ports.forEach(function(p){
+    var up=!!p.enabled&&parseInt(p.link,10)>0;
+    var cls=up?(p.isSFP?"pt up sfp":"pt up"):(p.isSFP?"pt sfp":"pt");
+    if(up&&!p.isSFP&&parseInt(p.link,10)===3)cls="pt g1";
+    var sp=up?linkTxt(p.link):"未连接";
+    var el=document.createElement("div");
+    el.className=cls;
+    el.innerHTML="<b>"+(p.isSFP?"光口":"口")+p.portNum+"</b><small>"+esc(p.name||"")+"</small><i>"+esc(sp)+"</i>";
+    el.onclick=function(){ptDetail(p)};
+    w.appendChild(el);
+  });
+  $("ptHint").textContent="点击端口可查看详情";
+}
+function ptDetail(p){
+  var up=!!p.enabled&&parseInt(p.link,10)>0;
+  var lines=["端口 "+(p.isSFP?"光口 ":"电口 ")+p.portNum,
+    "状态: "+(up?linkTxt(p.link):"未连接"),
+    p.name?("名称: "+p.name):""];
+  toast(lines.join(" · "),up);
+}
+
+function loadNet(){
+  $("iIp").value=S.info.ip_address||"";
+  $("iNm").value=S.info.ip_netmask||"";
+  $("iGw").value=S.info.ip_gateway||"";
+}
+
+function poll(){
+  api("/status.json").then(function(r){return r.json()}).then(function(s){
+    S.ports=s;S.physToLog=[];
+    s.forEach(function(p){S.physToLog[p.portNum-1]=p.logPort});
+    var any=s.some(function(p){return p.enabled&&parseInt(p.link,10)>0});
+    $("dot").classList.toggle("on",any);
+    renderPorts();
+  }).catch(function(){});
+  api("/cpu.json").then(function(r){return r.json()}).then(function(j){
+    var v=parseInt(j.cpu,10)||0;
+    $("cpuV").textContent=v+"%";
+    $("cpuF").style.width=Math.min(100,v)+"%";
+    $("cpuF").style.background=v<50?"var(--ok)":(v<80?"var(--warn)":"var(--bad)");
+  }).catch(function(){});
+  api("/information.json").then(function(r){return r.json()}).then(function(i){
+    S.info=i;
+    $("kIp").textContent=i.ip_address||"--";
+    $("kNm").textContent=i.ip_netmask||"--";
+    $("kGw").textContent=i.ip_gateway||"--";
+    $("kMac").textContent=i.mac_address||"--";
+    $("kVer").textContent=i.sw_ver||"--";
+    if(i.hostname)$("ttl").textContent=i.hostname;
+    loadNet();
+  }).catch(function(){});
+}
+
+/* ---- LAG ---- */
+function renderLags(list){
+  var w=$("lags");w.innerHTML="";
+  list.forEach(function(l){
+    var g=l.lagNum+1;
+    var cfg=parseInt(l.cfg||"0",10)||0;
+    var members=parseInt(l.members,2)||0;
+    var card=document.createElement("div");card.className="lg";
+    var h=document.createElement("h3");
+    var st="",sc="";
+    if(!cfg){st="未配置";sc="st0";}
+    else if(!members){st="全部断开";sc="st0";}
+    else if(members===cfg){st="聚合正常 "+bitCount(members)+" 口";sc="st1";}
+    else{st="已降级 "+bitCount(members)+"/"+bitCount(cfg)+" 口";sc="st2";}
+    h.innerHTML="聚合组 "+g+" <span class=\"st "+sc+"\">"+st+"</span>";
+    card.appendChild(h);
+    var box=document.createElement("div");box.className="lgs";
+    S.ports.forEach(function(p){
+      var on=!!((cfg>>S.physToLog[p.portNum-1])&1);
+      var up=!!(p.enabled&&parseInt(p.link,10)>0);
+      var lb=document.createElement("label");
+      lb.className=on?(up?"ck up":"ck"):"";
+      lb.innerHTML="<input type=\"checkbox\" id=\"lg"+g+"p"+p.portNum+"\" "+(on?"checked":"")+"> 口"+p.portNum+(on?(up?" ●":" ○"):"");
+      lb.onclick=function(){lb.classList.toggle("ck",lb.querySelector("input").checked)};
+      box.appendChild(lb);
+    });
+    card.appendChild(box);
+    var bt=document.createElement("div");bt.className="lga";
+    var a=document.createElement("button");a.className="pri";a.textContent="应用组 "+g;
+    a.onclick=function(){lagApply(g)};
+    var c=document.createElement("button");c.textContent="清空";
+    c.onclick=function(){if(confirm("确定清空聚合组 "+g+"？"))postCmd("lag "+g+" d").then(function(){loadLags()}).catch(function(){toast("操作失败")})};
+    bt.appendChild(a);bt.appendChild(c);card.appendChild(bt);
+    w.appendChild(card);
+  });
+}
+function bitCount(m){var n=0;while(m){n++;m&=m-1}return n}
+function loadLags(){
+  api("/lag.json").then(function(r){return r.json()}).then(function(s){renderLags(s)}).catch(function(){});
+}
+function lagApply(g){
+  var m=[];
+  S.ports.forEach(function(p){
+    var el=document.getElementById("lg"+g+"p"+p.portNum);
+    if(el&&el.checked)m.push(p.portNum);
+  });
+  if(!m.length){toast("请先勾选成员口");return}
+  postCmd("lag "+g+" "+m.join(" ")).then(function(){
+    toast("聚合组 "+g+" 已应用，建议随后保存配置",true);
+    loadLags();
+  }).catch(function(){toast("操作失败")});
+}
+
+/* ---- settings ---- */
+function applyNet(){
+  var ip=$("iIp").value.trim(),nm=$("iNm").value.trim(),gw=$("iGw").value.trim();
+  if(!ip||!nm||!gw){toast("请填写完整的 IP / 掩码 / 网关");return}
+  postCmds(["ip "+ip,"netmask "+nm,"gw "+gw]).then(function(){
+    toast("网络设置已应用，请点“保存配置”",true);
+  }).catch(function(){toast("应用失败")});
+}
+function applyPw(){
+  var p=$("iPw").value;
+  if(!p){toast("请输入新密码");return}
+  postCmd("passwd "+p).then(function(){
+    $("iPw").value="";
+    toast("密码已修改，请点“保存配置”使重启后生效",true);
+  }).catch(function(){toast("修改失败")});
+}
+function mSecLines(){
+  var L=[];
+  L.push(MSEC.storm.en?"storm enable":"storm disable");
+  L.push("storm port "+String(MSEC.storm.ports));
+  L.push("storm rate "+MSEC.storm.rate.join(" "));
+  L.push(MSEC.acl.en?"acl enable":"acl disable");
+  L.push("acl port "+String(MSEC.acl.ports));
+  for(var i=0;i<8;i++){
+    var r=MSEC.acl.rules[i];
+    if(!r.en)L.push("acl rule "+i+" d");
+    else{var f=[];for(var j=0;j<7;j++)f.push(String(r.f[j]||0));
+      L.push("acl rule "+i+" "+(r.tp?1:0)+" "+(r.ac?1:0)+" "+String(r.po)+" "+f.join(" ")+" "+String(r.cr));}
+  }
+  L.push(MSEC.ntp.en?"ntp enable":"ntp disable");
+  L.push("ntp server "+MSEC.ntp.ip.join("."));
+  L.push("ntp interval "+MSEC.ntp.iv);
+  return L;
+}
+var CONF_CMDS=[
+  /^ip\s+(\d{1,3}\.){3}\d{1,3}$/,/^ip\s+dhcp$/,
+  /^gw\s+(\d{1,3}\.){3}\d{1,3}$/,/^netmask\s+(\d{1,3}\.){3}\d{1,3}$/,
+  /^syslog\s+(on|off)$/,/^syslog\s+ip\s+(\d{1,3}\.){3}\d{1,3}$/,/^syslog\s+port\s+\d{1,5}$/,
+  /^passwd\s+\S+$/,/^hostname\s+\S{1,23}$/,
+  /^vlan\s+\d{1,4}\s+d$/,/^vlan\s+\d{1,4}\s+mgmt$/,
+  /^vlan\s+\d{1,4}(\s+[a-zA-Z]\w*)?(\s+\d{1,2}t?)+$/,
+  /^pvid\s+\d{1,2}\s+\d{1,4}$/,
+  /^ingress(\s+\d{1,2}[tua])+$/,/^ingress\s+[tua]$/,
+  /^storm\s+/,/^acl\s+/,/^ntp\s+/,
+  /^port\s+\d{1,2}\s+(10m|100m|1g|2g5|5g|10g|auto|on|off)(\s+(half|full))?$/,
+  /^port\s+\d{1,2}\s+name\s+\S+$/,
+  /^eee\s+(on|off)(\s+\d{1,2})?(\s+(100m|1g|2g5))?$/,
+  /^mirror(\s+\d{1,2})(\s+\d{1,2}[tr]?)+$/,/^mirror\s+off$/,
+  /^lag\s+[1-4](\s+\d{1,2})+$/,/^lag\s+[1-4]\s+d$/,/^laghash\s+[1-4](\s+\w+)+$/,
+  /^isolate\s+\d{1,2}(\s+(off|\d{1,2}))+$/,
+  /^stp\s+(on|off)$/,/^stp\s+(prio|hello|maxage|fwd|txhold)\s+\d{1,2}$/,
+  /^stp\s+version\s+(rstp|stp)$/,
+  /^stp\s+(port\s+\d{1,2}|lag\s+[1-4])\s+(on|off)$/,/^stp\s+(port\s+\d{1,2}|lag\s+[1-4])\s+edge\s+(on|off|auto)$/,
+  /^stp\s+(port\s+\d{1,2}|lag\s+[1-4])\s+cost\s+\d{1,9}$/,/^stp\s+(port\s+\d{1,2}|lag\s+[1-4])\s+prio\s+\d{1,3}$/,
+  /^stp\s+(port\s+\d{1,2}|lag\s+[1-4])\s+guard\s+(none|bpdu|root)$/,/^stp\s+(port\s+\d{1,2}|lag\s+[1-4])\s+filter\s+(on|off)$/,
+  /^stp\s+(port\s+\d{1,2}|lag\s+[1-4])\s+p2p\s+(auto|on|off)$/,
+  /^igmp\s+(on|off)$/,/^mtu\s+\d{1,2}\s+\d+$/,
+  /^bw\s+(in|out)\s+\d{1,2}\s+\S+$/,
+];
+function isConfCmd(line){
+  for(var i=0;i<CONF_CMDS.length;i++)if(CONF_CMDS[i].test(line))return true;
+  return false;
+}
+var CONF_OVERWRITE=[
+  /^ip\b/,/^gw\b/,/^netmask\b/,/^hostname\b/,
+  /^syslog\s+ip\b/,/^syslog\s+port\b/,/^passwd\b/,
+  /^vlan\s+\d{1,4}\s+mgmt$/,/^vlan\s+\d{1,4}(?!\s+mgmt\b)/,
+  /^pvid\s+\d{1,2}\b/,
+  /^port\s+\d{1,2}(?!\s+name\b)/,/^port\s+\d{1,2}\s+name\b/,
+  /^mirror\b/,
+  /^lag\s+\d\b/,/^laghash\s+\d\b/,/^isolate\s+\d{1,2}\b/,
+  /^stp\s+(prio|hello|maxage|fwd|txhold|version)\b/,
+  /^stp\s+(port\s+\d{1,2}|lag\s+[1-4])\s+(edge|cost|prio|guard|filter|p2p)\b/,
+  /^igmp\b/,/^mtu\s+\d{1,2}\b/,
+];
+var CONF_TOGGLE=[/^(syslog)\s+(on|off)$/,/^(stp)\s+(on|off)$/,/^(stp\s+(port\s+\d{1,2}|lag\s+[1-4]))\s+(on|off)$/];
+function mergeConf(base,texts){
+  var conf=base.slice();
+  function drop(rx){conf=conf.filter(function(c){return!rx.test(c)})}
+  texts.forEach(function(txt){
+    txt.split(/\r?\n/).forEach(function(line){
+      line=line.trim().replace(/\s+/g," ");
+      if(!line)return;
+      var m;
+      if((m=line.match(/^vlan (\d{1,4}) d$/))){drop(new RegExp("^vlan "+m[1]+"( |$)"));return;}
+      if((m=line.match(/^lag (\d) d$/))){drop(new RegExp("^lag(hash)? "+m[1]+"( |$)"));return;}
+      if((m=line.match(/^eee (on|off)(?: (\d{1,2}))?(?: (?:100m|1g|2g5))?$/))){
+        if(m[2])drop(new RegExp("^eee (on|off) "+m[2]+"\\b"));
+        else drop(/^eee /);
+        conf.push(line);return;
+      }
+      if(line==="mirror off"){drop(/^mirror /);return;}
+      if(/^storm\s/.test(line)){
+        var m2;
+        if((m2=line.match(/^(storm (?:enable|disable))$/))){drop(/^storm (enable|disable)$/);conf.push(line);return;}
+        if((m2=line.match(/^(storm port \S+)$/))){drop(/^storm port /);conf.push(line);return;}
+        if((m2=line.match(/^(storm rate .+)$/))){drop(/^storm rate /);conf.push(line);return;}
+      }
+      if(/^acl\s/.test(line)){
+        var m2;
+        if((m2=line.match(/^(acl (?:enable|disable))$/))){drop(/^acl (enable|disable)$/);conf.push(line);return;}
+        if((m2=line.match(/^(acl port \S+)$/))){drop(/^acl port /);conf.push(line);return;}
+        if((m2=line.match(/^acl rule (\d) /))){drop(new RegExp("^acl rule "+m2[1]+" "));conf.push(line);return;}
+      }
+      if(/^ntp\s/.test(line)){
+        var m2;
+        if((m2=line.match(/^(ntp (?:enable|disable))$/))){drop(/^ntp (enable|disable)$/);conf.push(line);return;}
+        if((m2=line.match(/^(ntp server \S+)$/))){drop(/^ntp server /);conf.push(line);return;}
+        if((m2=line.match(/^(ntp interval \d+)$/))){drop(/^ntp interval /);conf.push(line);return;}
+      }
+      if(!isConfCmd(line))return;
+      if((m=line.match(/^ingress (.+)$/))){
+        if(/^[tua]$/.test(m[1])){drop(/^ingress /);conf.push(line);return;}
+        var ports={},order=[],last=-1;
+        conf.forEach(function(c,i){if(/^ingress [tua]$/.test(c))last=i;});
+        conf.forEach(function(c,i){
+          var cm=c.match(/^ingress (.+)$/);
+          if(!cm||/^[tua]$/.test(cm[1])||i<last)return;
+          cm[1].split(" ").forEach(function(tk){var n=tk.slice(0,-1);if(!(n in ports))order.push(n);ports[n]=tk;});
+        });
+        m[1].split(" ").forEach(function(tk){var n=tk.slice(0,-1);if(!(n in ports))order.push(n);ports[n]=tk;});
+        conf=conf.filter(function(c){var cm=c.match(/^ingress (.+)$/);return!cm||/^[tua]$/.test(cm[1])});
+        order.sort(function(a,b){return a-b});
+        conf.push("ingress "+order.map(function(n){return ports[n]}).join(" "));
+        return;
+      }
+      if((m=line.match(/^bw (in|out) (\d{1,2}) (\S+)$/))){
+        var pre="^bw "+m[1]+" "+m[2]+" ";
+        if(m[1]==="out"||m[3]==="off")drop(new RegExp(pre));
+        else if(m[3]==="drop"||m[3]==="fc")drop(new RegExp(pre+"(drop|fc)$"));
+        else drop(new RegExp(pre+"(off|[0-9a-f]+)$"));
+        conf.push(line);return;
+      }
+      for(var i=0;i<CONF_TOGGLE.length;i++){
+        if((m=line.match(CONF_TOGGLE[i]))){drop(new RegExp("^"+m[1]+" (on|off)$"));break;}
+      }
+      for(var j=0;j<CONF_OVERWRITE.length;j++){
+        var rx=CONF_OVERWRITE[j];
+        if(rx.test(line)){
+          var key=line.match(rx)[0];
+          conf=conf.filter(function(item){
+            return!(item===key||(item.indexOf(key+" ")===0
+              &&!/\smgmt$/.test(item)&&item.indexOf(key+" name ")!==0));
+          });
+          break;
+        }
+      }
+      if(/^vlan \d{1,4} mgmt$/.test(line))drop(/^vlan \d{1,4} mgmt$/);
+      conf.push(line);
+    });
+  });
+  return conf;
+}
+function saveCfg(){
+  toast("正在收集配置…",true);
+  Promise.all([
+    api("/config").then(function(r){return r.text()}).catch(function(){return ""}),
+    api("/cmd_log").then(function(r){return r.text()}).catch(function(){return ""})
+  ]).then(function(res){
+    var cur=(res[0].replace(/\0[\s\S]*$/,"")).split(/\r?\n/).map(function(l){return l.trim().replace(/\s+/g," ")}).filter(Boolean);
+    var merged=mergeConf(cur,[res[1].replace(/\0[\s\S]*$/,"")]);
+    var txt=merged.join("\n")+"\n";
+    if(txt.length>2048){toast("配置过大（"+(txt.length-1)+"字节），请精简后保存");return}
+    var form=new FormData();
+    form.append("configuration",new Blob([txt],{type:"application/octet-stream"}),"config.txt");
+    return api("/config",{method:"POST",body:form}).then(function(r){
+      if(!r.ok)throw new Error("HTTP "+r.status);
+      return api("/cmd_log_clear").catch(function(){return true});
+    }).then(function(){toast("配置已保存到闪存",true)});
+  }).catch(function(){toast("保存失败")});
+}
+function reboot(){
+  if(!confirm("确定要重启交换机吗？"))return;
+  toast("正在重启…");
+  api("/reset").catch(function(){});
+}
+
+/* ---- firmware ---- */
+var fwBuf=null;
+$("iFw").addEventListener("change",function(){
+  var f=this.files&&this.files[0];
+  if(!f){fwBuf=null;$("bFw").disabled=true;return}
+  var r=new FileReader();
+  r.onload=function(){fwBuf=f;$("bFw").disabled=false;$("fwSt").textContent="已选择："+f.name+"（"+f.size+" 字节）"};
+  r.readAsArrayBuffer(f);
+});
+function doFw(){
+  if(!fwBuf){toast("请先选择 .bin 固件文件");return}
+  if(!confirm("升级固件会重启交换机，确定继续？"))return;
+  var form=new FormData();
+  form.append("uploadedfile",fwBuf,fwBuf.name);
+  var x=new XMLHttpRequest(),st=$("fwSt");
+  $("bFw").disabled=true;
+  st.textContent="正在上传…";
+  x.onload=function(){
+    if(x.status===200){
+      st.textContent="校验通过，正在重启并应用…";
+      var t=0,iv=setInterval(function(){
+        t++;
+        fetch("/information.json",{cache:"no-store"}).then(function(){
+          clearInterval(iv);
+          st.textContent="升级完成，交换机已重启，请重新登录。";
+          toast("升级完成",true);
+        }).catch(function(){if(t>30){clearInterval(iv);st.textContent="等待设备重启中…"}});
+      },3000);
+    }else{
+      st.textContent="校验未通过（HTTP "+x.status+"），请检查固件文件。";
+      $("bFw").disabled=false;
+      toast("升级失败",false);
+    }
+  };
+  x.onerror=function(){st.textContent="上传失败，请重试。";$("bFw").disabled=false};
+  x.open("POST","/upload");
+  x.send(form);
+}
+
+/* ---- 安全（ACL / 风暴 / NTP）---- */
+var MSEC={acl:{en:0,ports:0,rules:[]},storm:{en:0,ports:0,rate:[0,0,0,0]},ntp:{en:0,ip:[0,0,0,0],iv:3600,sy:0,now:0}};
+function mhx(v){return (v>>>0).toString(16).toUpperCase().padStart(2,"0")}
+function mhx4(v){return (v>>>0).toString(16).toUpperCase().padStart(4,"0")}
+function mchips(id,cur){
+  var w=$(id);w.innerHTML="";
+  for(var i=0;i<6;i++)(function(p){
+    var b=document.createElement("button");
+    b.textContent="口"+(p+1);
+    b.style.cssText="flex:none;font-size:13px;padding:5px 10px;border:1px solid var(--bd);border-radius:8px;background:#fff";
+    if(cur&(1<<p))b.style.cssText+=";background:var(--sel);border-color:var(--ac)";
+    b.onclick=function(){
+      if(cur&(1<<p)){cur&=~(1<<p);b.style.cssText="flex:none;font-size:13px;padding:5px 10px;border:1px solid var(--bd);border-radius:8px;background:#fff";}
+      else{cur|=1<<p;b.style.cssText="flex:none;font-size:13px;padding:5px 10px;border:1px solid var(--bd);border-radius:8px;background:#fff;background:var(--sel);border-color:var(--ac)";}
+    };
+    w.appendChild(b);
+  })(i);
+  return function(){return cur};
+}
+function mMacStr(a,b,c){return mhx4(a)+":"+mhx4(b)+":"+mhx4(c)}
+function mIpStr(a,b){return ((a>>8)&0xff)+"."+(a&0xff)+"."+((b>>8)&0xff)+"."+(b&0xff)}
+function mRuleSum(r){
+  if(r.tp===0){
+    var p=[];
+    if(r.cr&1)p.push("目的MAC "+mMacStr(r.f[0],r.f[1],r.f[2]));
+    if(r.cr&2)p.push("源MAC "+mMacStr(r.f[3],r.f[4],r.f[5]));
+    if(r.cr&4)p.push("类型 0x"+mhx4(r.f[6]));
+    return p.join("，")||"(空)";
+  }
+  var p=[];
+  if(r.cr&1)p.push("源IP "+mIpStr(r.f[0],r.f[1]));
+  if(r.cr&2)p.push("目的IP "+mIpStr(r.f[2],r.f[3]));
+  if(r.cr&4&&(r.f[4]&0xff))p.push("协议 "+(r.f[4]&0xff));
+  if(r.cr&5)p.push("源端口 "+r.f[5]);
+  if(r.cr&6)p.push("目的端口 "+r.f[6]);
+  return p.join("，")||"(空)";
+}
+function mLoadSec(){
+  api("/sec.json").then(function(r){return r.json()}).then(function(d){
+    MSEC.storm.en=d.storm.en;MSEC.storm.ports=parseInt(d.storm.ports,16);
+    MSEC.storm.rate=d.storm.rate.split(",").map(Number);
+    MSEC.acl.en=d.acl.en;MSEC.acl.ports=parseInt(d.acl.ports,16);
+    MSEC.acl.rules=d.acl.rules.map(function(r){
+      var f=r.f.match(/.{4}/g).map(function(x){return parseInt(x,16)});
+      return {en:r.en,tp:r.tp,ac:r.ac,cr:parseInt(r.cr,16),po:parseInt(r.po,16),f:f};
+    });
+    MSEC.ntp.en=d.ntp.en;MSEC.ntp.ip=d.ntp.ip.split(".").map(Number);
+    MSEC.ntp.iv=d.ntp.iv;MSEC.ntp.sy=d.ntp.sy;MSEC.ntp.now=d.ntp.now;
+    $("mAcEn").checked=!!MSEC.acl.en;
+    MSEC._acp=mchips("mAcPorts",MSEC.acl.ports);
+    $("mStEn").checked=!!MSEC.storm.en;
+    MSEC._stp=mchips("mStPorts",MSEC.storm.ports);
+    $("mStB").value=MSEC.storm.rate[0]/1000;
+    $("mStM").value=MSEC.storm.rate[1]/1000;
+    $("mStU").value=MSEC.storm.rate[2]/1000;
+    $("mStUM").value=MSEC.storm.rate[3]/1000;
+    $("mNtpEn").checked=!!MSEC.ntp.en;
+    $("mNtpIp").value=MSEC.ntp.ip.join(".");
+    $("mNtpIv").value=MSEC.ntp.iv;
+    var wr=$("mAcRules");wr.innerHTML="";
+    var any=0;
+    MSEC.acl.rules.forEach(function(r,i){
+      if(!r.en)return;
+      any++;
+      var d=document.createElement("div");
+      d.className="lg";
+      d.innerHTML="<h3>规则 "+(i+1)+" <span class=\"st "+(r.ac?"st2":"st1")+"\">"+(r.ac?"丢弃":"放行")+"</span></h3><div class=\"small\">"+esc(mRuleSum(r))+"</div>";
+      wr.appendChild(d);
+    });
+    if(!any)wr.innerHTML="<div class=\"small\">未配置规则（点击右上角「刷新」可更新）</div>";
+    if(MSEC.ntp.sy&&MSEC.ntp.now){
+      var t=new Date(MSEC.ntp.now*1000);
+      function p2(x){return (x<10?"0":"")+x}
+      $("mNtpSt").textContent="已同步";
+      $("mNtpNow").textContent=t.getFullYear()+"-"+p2(t.getMonth()+1)+"-"+p2(t.getDate())+" "+p2(t.getHours())+":"+p2(t.getMinutes())+":"+p2(t.getSeconds());
+    }else{
+      $("mNtpSt").textContent=MSEC.ntp.en?"等待同步…":"未同步";
+      $("mNtpNow").textContent="--";
+    }
+  }).catch(function(){});
+}
+function mApplyAcl(){
+  var cmds=[];
+  cmds.push(MSEC.acl.en?"acl enable":"acl disable");
+  cmds.push("acl port "+String(MSEC._acp()));
+  for(var i=0;i<8;i++){
+    var r=MSEC.acl.rules[i];
+    if(!r.en)cmds.push("acl rule "+i+" d");
+    else{
+      var f=[];for(var j=0;j<7;j++)f.push(String(r.f[j]||0));
+      cmds.push("acl rule "+i+" "+(r.tp?1:0)+" "+(r.ac?1:0)+" "+String(r.po)+" "+f.join(" ")+" "+String(r.cr));
+    }
+  }
+  postCmds(cmds).then(function(){toast("ACL 已应用，请保存配置",true)}).catch(function(){toast("应用失败")});
+}
+function mApplyStorm(){
+  var v=[$("mStB").value,$("mStM").value,$("mStU").value,$("mStUM").value];
+  if(v.some(function(x){return x===""||isNaN(+x)||+x<0||+x>65})){toast("限速需为 0-65 的数字");return}
+  MSEC.storm.rate=v.map(function(x){return Math.round(+x*1000)});
+  postCmds([
+    MSEC.storm.en?"storm enable":"storm disable",
+    "storm port "+String(MSEC._stp()),
+    "storm rate "+MSEC.storm.rate.join(" ")
+  ]).then(function(){toast("风暴设置已应用，请保存配置",true)}).catch(function(){toast("应用失败")});
+}
+function mApplyNtp(){
+  var ip=$("mNtpIp").value.trim().split(".");
+  if(ip.length!==4||ip.some(function(x){return !/^\d{1,3}$/.test(x)||+x>255})){toast("NTP 服务器 IP 格式不对");return}
+  var iv=parseInt($("mNtpIv").value,10);
+  if(!(iv>=60&&iv<=86400))iv=3600;
+  MSEC.ntp.ip=ip.map(Number);MSEC.ntp.iv=iv;
+  postCmds([
+    MSEC.ntp.en?"ntp enable":"ntp disable",
+    "ntp server "+ip.join("."),
+    "ntp interval "+iv
+  ]).then(function(){toast("NTP 设置已应用，请保存配置",true)}).catch(function(){toast("应用失败")});
+}
+$("mAcEn").addEventListener("change",function(){MSEC.acl.en=this.checked?1:0});
+$("mStEn").addEventListener("change",function(){MSEC.storm.en=this.checked?1:0});
+$("mNtpEn").addEventListener("change",function(){MSEC.ntp.en=this.checked?1:0});
+mLoadSec();
+function mEditing(){var a=document.activeElement;return a&&(a.tagName==="INPUT"||a.tagName==="SELECT"||a.tagName==="TEXTAREA")}
+setInterval(function(){if(mEditing())return;mLoadSec()},12000);
+
+poll();
+loadLags();
+setInterval(function(){if(mEditing())return;poll()},4000);
+setInterval(function(){if(mEditing())return;loadLags()},8000);
+</script>
+</body>
+</html>
