@@ -119,7 +119,7 @@ void machine_custom_init(void) __banked
 	REG_SET(RTL837X_REG_LED_GLB_IO_EN, 0x7624155bUL);
 }
 
-#elif defined MACHINE_FG_4GT_2SX_V2_0
+#elif defined MACHINE_FG_4GT_2SX_V2_0 || defined MACHINE_F7005
 void machine_custom_init(void) __banked
 {
 	REG_SET(RTL837X_REG_LED_GLB_IO_EN, 0x7624155b);

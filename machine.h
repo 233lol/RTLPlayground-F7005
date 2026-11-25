@@ -43,6 +43,7 @@
 // #define MACHINE_SWTG024AS_A_2_0_1_5C_1SFP
 // #define MACHINE_SWTG024AS_V2_0
 // #define MACHINE_FG_4GT_2SX_V2_0
+#define MACHINE_F7005
 // #define MACHINE_FG_8GT_1SX
 // #define MACHINE_LIANGUO_HYWS_SGT0108S
 // #define MACHINE_POE_2G080110GS
@@ -98,6 +99,9 @@ struct machine {
 	uint8_t led_mux_custom;
 	uint8_t led_mux[28];
 	uint32_t mac_flash_offset;
+	// 1 = read the flash in single-IO mode. Some boards fitted with a
+	// T25S40 cannot be read in DIO mode and need this.
+	uint8_t flash_sio;
 };
 
 struct machine_runtime
