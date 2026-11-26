@@ -58,13 +58,23 @@ T25S40 在部分板子上不能用 DIO 模式读取（参考
 `firmware/doc/devices/2G5F4_10G2_V1.01.md`）。因此新目标增加了
 `flash_sio = 1`，启动时调用 `flash_init(0)`，用 single-IO 方式读 flash。
 
-## 新目标
+## 新目标（已在硬件上验证）
 
 - 目标名：`MACHINE_F7005`
 - 机器名：`PCB-7005 4GT-2SX`
-- 端口映射、SFP SerDes/I2C、LED 配置：沿用 `FG_4GT_2SX_V2_0`
-  （4 × RJ45 + 2 × SFP+，SFP detect `GPIO38` / `GPIO37`）
-- 新增：`flash_sio = 1`
+- 4 × RJ45 2.5G + 2 × SFP+，RTL8372
+- Flash：T25S40，`flash_sio = 1`（single-IO 读取）
+- LED：4 个 RJ45 的绿灯/黄灯正常
+- SFP 插入检测（实测 `gpio` 命令确认）：
+  - 左 SFP：`GPIO38`
+  - 右 SFP：`GPIO37`
+- SFP EEPROM I2C（实测可读模块信息）：
+  - 左 SFP：bus0，`SDA0 = GPIO47`、`SCL0 = GPIO46`
+  - 右 SFP：bus1，`SDA1 = GPIO49`、`SCL1 = GPIO48`
+  - 驱动里带自动回退：默认总线失败时会尝试另一个 SFP 的总线
+- 已验证模块：FINISAR `FCBG110SD1C05` 10G AOC
+  - Rate `0x67`，Encoding `0x06`
+  - 两端交换机链路正常
 
 编译：
 
@@ -73,12 +83,3 @@ make MACHINE=F7005
 ```
 
 输出：`output/F7005/rtlplayground-*.bin`
-
-## 待硬件验证
-
-1. SFP 插入检测引脚是否真的是 GPIO38 / GPIO37。
-   若左/右 SFP 检测不到模块，可尝试 `2G5F4_10G2` 的
-   `GPIO30_ACL_BIT3_EN` / `GPIO50_I2C_SCL2_UART1_TX`。
-2. LED 是否按预期亮；若不对，把 `.led_mux` 换成上面的原厂还原值，
-   或把 `machine_custom_init()` 的 `0x7624155b` 换成 `0x3f24977f`。
-3. 用 512 KB 镜像整片烧录并校验，再上电。
