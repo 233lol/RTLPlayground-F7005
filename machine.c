@@ -1169,13 +1169,13 @@ __code const struct machine machine = {
 	.is_sfp = {0, 0, 0, 2, 0, 0, 0, 0, 1},
 
 	// Left SFP port
-	.sfp_port[0].pin_detect = GPIO38,
+	.sfp_port[0].pin_detect = GPIO30_ACL_BIT3_EN,
 	.sfp_port[0].pin_los = GPIO_NA,
 	.sfp_port[0].sds = 1,
 	.sfp_port[0].i2c = I2CBUS( GPIO39_I2C_SDA4, GPIO40_I2C_SCL3_MDC1 ),
 
 	// Right SFP port
-	.sfp_port[1].pin_detect = GPIO37,
+	.sfp_port[1].pin_detect = GPIO50_I2C_SCL2_UART1_TX,
 	.sfp_port[1].pin_los = GPIO_NA,
 	.sfp_port[1].sds = 0,
 	.sfp_port[1].i2c = I2CBUS( GPIO41_I2C_SDA3_MDIO1, GPIO40_I2C_SCL3_MDC1 ),
