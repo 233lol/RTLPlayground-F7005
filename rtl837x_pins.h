@@ -84,4 +84,7 @@ void gpio_input_setup(uint8_t pin) __banked;
  */
 void gpio_output_setup(uint8_t pin, __xdata uint8_t initial_val) __banked;
 
+/* I2C bus actually used per SFP slot (0xff = not probed yet). */
+extern __xdata uint8_t sfp_i2c_bus[2];
+
 #endif

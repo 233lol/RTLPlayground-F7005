@@ -99,7 +99,10 @@ void gpio_output_setup(uint8_t pin, __xdata uint8_t initial_val) __banked{
 /*
  * Read up to 16 consecutive registers of the EEPROM via I2C into sfp_buf
  */
-bool sfp_read_block(uint8_t slot, uint8_t reg, uint8_t len) __banked __reentrant
+/* I2C bus actually used per SFP slot; 0xff means "not probed yet". */
+__xdata uint8_t sfp_i2c_bus[2];
+
+static bool sfp_i2c_read_once(uint8_t reg, uint8_t len, uint8_t i2c) __banked __reentrant
 {
 	uint8_t dev;
 	uint8_t val;
@@ -115,7 +118,7 @@ bool sfp_read_block(uint8_t slot, uint8_t reg, uint8_t len) __banked __reentrant
 
 	REG_WRITE(RTL837X_REG_I2C_CTRL, 0x00,
 		  0x1 << (I2C_MEM_ADDR_WIDTH - 16) | len,
-		  (dev >> 5) | machine.sfp_port[slot].i2c,
+		  (dev >> 5) | i2c,
 		  ((dev << 3) & 0xff) | 0x1);
 
 	do {
@@ -145,4 +148,31 @@ bool sfp_read_block(uint8_t slot, uint8_t reg, uint8_t len) __banked __reentrant
 	}
 
 	return true;
+}
+
+bool sfp_read_block(uint8_t slot, uint8_t reg, uint8_t len) __banked __reentrant
+{
+	uint8_t first = machine.sfp_port[slot].i2c;
+
+	/* Use the bus that worked before, if any. */
+	if (sfp_i2c_bus[slot] != 0xff &&
+	    sfp_i2c_read_once(reg, len, sfp_i2c_bus[slot]))
+		return true;
+
+	if (sfp_i2c_read_once(reg, len, first)) {
+		sfp_i2c_bus[slot] = first;
+		return true;
+	}
+
+	/* Fallback: try the other cage's bus.  setup_i2c() enables the pin
+	 * mux for both machines buses, so this is safe for 2-SFP boards. */
+	if (machine.n_sfp > 1) {
+		uint8_t other = machine.sfp_port[1 - slot].i2c;
+		if (other != first && sfp_i2c_read_once(reg, len, other)) {
+			sfp_i2c_bus[slot] = other;
+			return true;
+		}
+	}
+
+	return false;
 }

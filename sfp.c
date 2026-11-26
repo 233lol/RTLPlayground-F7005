@@ -150,6 +150,7 @@ void sfp_apply_quirks(uint8_t sfp) __banked __reentrant
 void setup_sfp_gpio(void) __banked
 {
 	for (uint8_t sfp = 0; sfp < machine.n_sfp; sfp++) {
+		sfp_i2c_bus[sfp] = 0xff;	/* not probed yet */
 		gpio_input_setup(machine.sfp_port[sfp].pin_detect);
 		gpio_input_setup(machine.sfp_port[sfp].pin_los);
 		gpio_output_setup(machine.sfp_port[sfp].pin_tx_disable, 0);
