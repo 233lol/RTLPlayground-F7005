@@ -82,7 +82,9 @@ static void str_x_to_html(__xdata const char *s)
 
 void json_char_to_html(uint8_t c)
 {
-	if (c < 0x20 || c > 0x7e || c == '"' || c == '\\')
+	/* Pass UTF-8 bytes through so names can contain non-ASCII text;
+	 * control characters and JSON metacharacters are still replaced. */
+	if (c < 0x20 || c == 0x7f || c == '"' || c == '\\')
 		c = '.';
 	outbuf[slen++] = c;
 }

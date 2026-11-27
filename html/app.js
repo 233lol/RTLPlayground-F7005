@@ -945,7 +945,8 @@ function applyPort(i){
   var spd=$("pspd"+i).value;
   var mtu=parseInt($("pmtu"+i).value,10);
   if(name&&name!==(p.name||"")){
-    if(!/^\S{1,15}$/.test(name)){toast(t("pt_name_err"),"err");return;}
+    var nb=0;for(var ni=0;ni<name.length;ni++){var nc=name.charCodeAt(ni);nb+=nc<0x80?1:nc<0x800?2:3;}
+    if(!/^\S{1,15}$/.test(name)||nb>47){toast(t("pt_name_err"),"err");return;}
     cmds.push("port "+p.portNum+" name "+name);
   }
   if(!en)cmds.push("port "+p.portNum+" off");

@@ -50,7 +50,7 @@ extern __xdata uint8_t sbuf[SBUF_SIZE];
 #define CMD_TRUNCATED "\n[output truncated]\n"
 
 // Size of the port name, including the terminating null byte
-#define PORT_NAME_SIZE 32
+#define PORT_NAME_SIZE 48
 
 // Size of the memory area dedicated to VLAN-names
 #define VLAN_NAMES_SIZE 1024

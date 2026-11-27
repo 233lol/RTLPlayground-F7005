@@ -463,6 +463,17 @@ static uint8_t name_char(uint8_t c)
 }
 
 
+/* Like name_char(), but passes UTF-8 bytes through so the Web UI can show
+ * Chinese/Japanese port and VLAN names.  Control characters, quotes and
+ * backslashes are still replaced. */
+static uint8_t name_char_utf8(uint8_t c)
+{
+	if (c < 0x20 || c == 0x7f || c == '"' || c == '\\')
+		return '.';
+	return c;
+}
+
+
 // Sets the management MAC from a "mac <aa:bb:cc:dd:ee:ff>" command (or prints
 // the current one with a bare "mac"). Refuses blank/multicast/locally
 // administered/all-zero-OUI addresses so the running MAC stays reachable, and
@@ -859,7 +870,7 @@ void parse_vlan(void)
 				*vlan_str++ = hex[(vlan_settings.vlan >> 4) & 0xf] ;
 				*vlan_str++ = hex[vlan_settings.vlan & 0xf];
 				while(!cmd_is_space_or_nul(pos)) {
-					uint8_t c = name_char(cmd_buffer[pos++]);
+					uint8_t c = name_char_utf8(cmd_buffer[pos++]);
 					write_char(c);
 					*vlan_str++ = c;
 				}
@@ -1124,7 +1135,7 @@ void parse_port(void)
 	} else if (cmd_compare(2, "name")) {
 		uint8_t i = 0;
 		while ( cmd_words_len > 3 && (i < PORT_NAME_SIZE-1) && (cmd_buffer[cmd_words_b[3] + i] != NUL) ) {
-			port_names[phy_settings.port][i] = name_char(cmd_buffer[cmd_words_b[3] + i]);
+			port_names[phy_settings.port][i] = name_char_utf8(cmd_buffer[cmd_words_b[3] + i]);
 			i++;
 		}
 		port_names[phy_settings.port][i] = NUL;
