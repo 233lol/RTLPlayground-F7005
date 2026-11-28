@@ -1,362 +1,229 @@
-# RTLPlayground
-A Playground for Firmware development for advanced user of RTL8372/RTL8373 based 2.5GBit Switches.
+# RTLPlayground-F7005
 
-For each hardware configuration of these devices, there is usually a managed and an
-unmanaged version sold, with mostly identical hardware. The aim is to provide management
-features also for unmanaged devices with additional features such as Management VLAN,
-DHCP servers, multi-language support, IPv6 and TLS-encrypted web-pages. At present, however
-only the following features are provided:
-- A modern web-interface with mouse-over to display further information
-- A serial console interface to configure all features
-- IGMP to configure Multicast streaming
-- Port configuration showing detailed information about own and Link-partner advertised
-  Speed settings and configuration of these settings on the local side
-- Per-port configuration of frame sizes (MTUs) for Jumbo-Frame support or limiting MTUs
-  for particular devices
-- EEE (Energy Efficient Ethernet) can be configured per-port. Detailed information is
-  provided for support offered by the link partner and the EEE status of a port.
-- VLAN configuration
-- SFP information is displayed on the inserted modules, the current sensor values such as
-  temperatures, RX and TX power are displayed in the CLI and as mouse-over on the web
-- Mirror configuration
-- Link Aggregation Groups can be set up
-- Detailed information on port packet statistics
-- Configuration saved to flash via the web-interface
-- Firmware updates via the web
-- Installation as a firmware upgrade from the original web-interface
+面向 **NPA AP-7024-2.5G**（PCB 型号 **F7005-2.5GPOE-V1.0**）的 RTLPlayground
+固件移植版本。基于 RTL8372 的 4 × 2.5G RJ45 + 2 × SFP+ 非管理型交换机，
+刷入后可获得 Web 管理界面、串口命令行、VLAN、LAG、IGMP、SFP 诊断等功能。
+
+## 项目来源与致谢
+
+本项目是从以下两个项目修改而来的衍生版本，并非从零编写：
+
+| 项目 | 说明 |
+|------|------|
+| [RTLPlayground/firmware](https://github.com/RTLPlayground/firmware) | 上游主线固件，提供 RTL8372/RTL8373 的驱动、Web UI、CLI、协议栈与构建系统 |
+| [zakozako2233/RTLPlayground-FG4GT2SX](https://github.com/zakozako2233/RTLPlayground-FG4GT2SX) | 面向 FG-4GT-2SX（Ruiying RY-4GT-2SX）4+2 板型的适配分支，本项目的 LED 与端口布局参考自此 |
+
+本仓库的增量工作主要是新增 `MACHINE_F7005` 目标，使其适配 NPA AP-7024-2.5G
+的 PCB（`F7005-2.5GPOE-V1.0`），并保留上游的全部功能。
+
+- 上游代码版权归 The RTLPlayground Contributors 所有，遵循 MIT License。
+- FG-4GT-2SX 分支的适配工作归其作者所有。
+- 本项目同样以 MIT License 发布，见 [LICENSE](LICENSE)。
+
+如果本项目对你有帮助，请优先给上游项目点 Star，并向上游提交通用改进。
+
+## 支持的硬件
+
+| 项目 | 内容 |
+|------|------|
+| 整机型号 | NPA AP-7024-2.5G |
+| PCB 丝印 | `F7005-2.5GPOE-V1.0`（板载标识 `7005`） |
+| 交换芯片 | Realtek RTL8372 |
+| RJ45 | 4 × 2.5GBASE-T（10/100/1000/2500 Mbps） |
+| 光口 | 2 × SFP/SFP+（1G / 2.5G / 10G 模块） |
+| Flash | T25S40，512 KB / 4 Mbit |
+| 串口 | UART，8N1 @ 115200 baud |
+| PoE | 硬件带 PoE 供电；固件不提供 PoE 配置（与上游一致） |
+
+硬件细节、原厂固件分析、实测 GPIO/I2C 引脚请见
+[STOCK-ANALYSIS.md](STOCK-ANALYSIS.md)。
+
+> [!IMPORTANT]
+> 本项目只针对上述板型验证。即使外观相同的交换机，内部走线也可能不同。
+> 刷机前务必确认 PCB 丝印，并备份原厂固件。
+
+## 相对上游的改动
+
+- 新增 `MACHINE_F7005` 构建目标（`machine.c` / `machine_init.c`）。
+- Flash 使用 **single-IO 读取**（`flash_sio = 1`），解决 T25S40 在 DIO 模式下
+  无法正常读取的问题。
+- SFP 插入检测：左 SFP `GPIO38`，右 SFP `GPIO37`（实测值）。
+- SFP EEPROM I2C：左 SFP 使用 `SDA0 = GPIO47` / `SCL0 = GPIO46`，
+  右 SFP 使用 `SDA1 = GPIO49` / `SCL1 = GPIO48`，并带总线自动回退。
+- LED 配置沿用 FG-4GT-2SX 系列（4+2 板型）的 LED mux，并恢复了原厂的
+  LED 全局使能值；RJ45 绿灯/黄灯已实测正常。
+- `Makefile` 默认目标改为 `MACHINE=F7005`，也可用 `make MACHINE=...` 选择其它板型。
+- 默认管理地址写入 `config.txt`（`192.168.1.70`），方便首次上电即访问。
+- Web UI 支持 UTF-8（中文）端口名与 VLAN 名。
+
+## 功能特性
+
+- 现代化 Web 管理界面（浅色 / 深色主题，中/英/日界面）
+- 串口命令行，可配置全部功能并查看详细状态
+- 端口速率、双工、EEE、MTU/Jumbo Frame 配置
+- VLAN（802.1Q）、PVID、入口过滤
+- 链路聚合（LAG / LACP）、端口镜像、端口隔离
+- IGMP Snooping（组播）
+- STP（简化实现，启用前请阅读 [doc/stp.md](doc/stp.md)）
+- SFP 模块信息：厂商、型号、温度、电压、RX/TX 光功率
+- 每端口收发包统计
+- 配置保存到 Flash、Web 界面升级固件
+- DHCP 客户端、Syslog
+
+界面预览：
 
 <img width="1673" height="977" alt="GUI" src="doc/images/gui.png" />
 
-While the firmware provides already considerable improvements over the original managed firmware,
-the firmware still lacks support for the proprietary loop prevention
-protocols as well as DHCP. Spanning Tree is available (see doc/stp.md), but is
-a simplified implementation - read that document before enabling it on a
-switch you administer over the network. If you need these features, do not install the playground on your managed
-devices. In any case, installation is strongly discouraged unless you can at least make
-a backup of the original flash content via a SOIC clamp such as also used for BIOS
-backups and can re-install that firmware in case something is wrong. For this no soldering
-skills are necessary.
+## 编译
 
-The firmware supports all hardware features of devices with
-- 4 2.5GBit ports + 2 SFP+ ports
-- 5 2.5GBIT + 1 SFP+ port
-- 8 2.5GBit + 1 SFP+ port
-Devices sold usually have a fairly common design, however there may be differences in the LED
-configuration (switches have LEDs with different colours and use types of LEDs). The list
-of tested devices can be found in [Supported devices](doc/supported_devices.md).
+### 依赖（Debian 12/13）
 
-To do meaningful development you will need to use a serial console, so soldering skills
-are required. Flashing must be done via a SOIC-8 PatchClamp or by soldering a socket
-for the flash chip.
+需要 **sdcc 4.5**（Ubuntu 24.04 自带的版本过旧）：
 
-If you don't want to open your device, you can use the project's code to learn about the
-devices by looking at the image using e.g. Ghidra. If you want to contribute to the
-design of the web-interface or get a feeling for the interface first, a standalone
-device simulator is provided, which runs entirely under Linux as a local webserver.
-
-## (0) Compiling Requirements
-
-Install the following particular build requisites (Debian 12/13), note that Ubuntu 24.04
-still has an older version of sdcc, but you will need sdcc version 4.5 for the code to compile:
-```
+```bash
 sudo apt install make gcc sdcc xxd python-is-python3 libjson-c-dev zlib1g-dev
 ```
 
-<details>
-<summary>If using Docker (click to expand)</summary>
+### 编译固件
 
-### Prerequisites
+本仓库默认就编译 F7005 目标：
 
-Install Docker for your platform:
+```bash
+make
+```
 
-- **Linux (Debian/Ubuntu)**: `sudo apt install docker.io` then `sudo usermod -aG docker $USER` (log out and back in)
-- **Linux (other distros)**: Follow the [Docker Engine install guide](https://docs.docker.com/engine/install/)
-- **Windows**: Install [Docker Desktop for Windows](https://docs.docker.com/desktop/setup/install/windows-install/)
-- **macOS**: Install [Docker Desktop for Mac](https://docs.docker.com/desktop/setup/install/mac-install/)
+等价于：
 
-### Usage
+```bash
+make MACHINE=F7005
+```
 
-A Dockerfile is provided for a reproducible build environment:
+输出文件：
 
 ```
+output/F7005/rtlplayground-v<version>-<git-hash>-F7005.bin
+```
+
+### 使用 Docker（可选）
+
+```bash
 docker build -t rtlplayground-dev .
+docker run --rm -v $(pwd):/workspace rtlplayground-dev make MACHINE=F7005
 ```
 
-Build the firmware (replace MACHINE with your target, e.g. `DEFAULT_8C_1SFP`):
+生成物同样出现在宿主机的 `output/` 目录。
 
-```
-docker run --rm -v $(pwd):/workspace rtlplayground-dev make MACHINE=DEFAULT_8C_1SFP
-```
+### 编译 OEM 升级镜像（可选）
 
-The resulting `.bin` file appears in `output/` on your host.
+仅当设备运行的是**带 Web 升级页面的原厂管理型固件**时才需要：
 
-Build host tools only:
-
-```
-docker run --rm -v $(pwd):/workspace rtlplayground-dev make -C tools
-```
-
-Run the web-interface simulator locally:
-
-```
-docker run --rm -p 8080:8080 -v $(pwd):/workspace rtlplayground-dev \
-  tools/output/httpd_sim /workspace/html
-```
-
-Edit `machine.h` or `config.txt` on your host, then re-run `make` — the
-source directory is mounted into the container, so changes take effect
-immediately. To build for a different machine, pass `MACHINE=...`.
-
-</details>
-
-## (1) Compiling for direct chip flashing AND upgrading an existing RTLPlayground running device
-
-Edit machine.h with an editor like vi or nano. Select the correct machine the firmware should build for.
-
-> [!TIP]
-> You can write configuration parameters in config.txt (see below) in order your switch to get
-> straight at the first boot, a correct IP configuration.
-
-Now, building the firmware image should work:
-```
-make 
-```
-Note, that the image generated ends in .bin, not .img, in order to make IMSProg happy.
-
-image location is stored in `RTLPlayground/output/rtlplayground_version_machine.bin`
-for example
-```
-rtlplayground-v0.1.0-12c98ba-dirty-LIANGUO_ZX_SWTGW215AS.bin
-```
-
-> [!CAUTION]
-> This image can be flashed directly to the chip OR through the firmware update/upgrade
-> interface of RTLPlayground interface
-
-## (2) Compiling for OEM running device with management options (web upgrade)
-
-Managed switches can be updated from the existing original firmware using a SPECIFIC upgrade image.
-You first need to build the firmware for direct chip flashing : See below (1)
-
-Then
-
-```
+```bash
 cd installer
-make 
-```
-image location is stored in  `RTLPlayground/installer/output/rtlplayground_oem_upgrade.bin`
-
-> [!CAUTION]
-> This image must ONLY be used for original OEM firmware web interface firmware upgrade.
-> You do not need this image if you are already on RTLplayground firmware.
-> Unless you go back to the original OEM firmware, you would only flash this specific firmware
-> only once. Future upgrades of RTLPlayground will only need to follow (1)
-
-example of compilation console output
-
-```
-RTLPlayground/installer$ make
-mkdir -p output
-gcc updatebuilder.c -o output/updatebuilder
-sdas8051 -plosgff -o output/crtstart.rel crtstart.asm
-sdcc -mmcs51 --code-loc 0x1000 -o output/installer.rel -c installer.c
-sdcc -mmcs51 -Wl-bHOME=0x1100 -Wl-r -o output/rtlinstaller.ihx output/crtstart.rel output/installer.rel
-./output/updatebuilder -i output/rtlinstaller.ihx -o output/rtlplayground_oem_upgrade.bin ../output/rtlplayground.bin
-Input file size: 524288
-Bytes read: 524288
-EOF
-Payload sum 1 is: 0x25100
-Payload sum 2 is: 0x25100
-Payload sum with header is: 0x264ec
-Payload sum is: 0xf8fe94
-Header checksum is: 0x5a1
+make
 ```
 
-## (3) Sandbox Usage with Ghidra (optional)
+输出 `installer/output/rtlplayground_oem_upgrade.bin`。
+AP-7024-2.5G 是非管理型设备，通常应直接刷写芯片，见下一节。
 
-You can play with the image using ghidra or flash real Switch Hardware. For
-ghidra see this information about [Ghidra images](doc/ghidra.md).
+## 刷机
 
-## (4) Installation through the Web interface (software way)
-
-Managed switches (OEM firmware of RTLplayground firmware) can be upgraded via the web interface.
-Unmanaged switch cannot be flashed this way (see 5).
-
-Go to "Firmware update" tab, select the correct file.
+### 方式一：直接刷写 Flash（推荐，也是救砖唯一方式）
 
 > [!IMPORTANT]
-> If your device already runs RTLPlayground, you must upload the binary file /RTLPlayground/output/rtlplayground_Version_Machine.bin
-> If your device is OEM, you must upload the binary file /RTLPlayground/installer/outputrtlplayground_oem_upgrade.bin
+> 需要 SOIC-8 夹子（或拆焊后用 SOIC 转接座）和编程器（IMSProg、Flashrom 等）。
+> 使用 `output/F7005/rtlplayground-*.bin`。
+
+1. 断开交换机电源，打开外壳。
+2. 将夹子夹到 Flash 芯片上（红线对准 Pin 1，芯片上有圆点标记）。
+3. 连接编程器 USB，交换机电源灯会亮起；不亮请检查接线。
+4. **先完整备份（dump）原厂固件并妥善保存。**
+5. 擦除芯片。
+6. 写入 `rtlplayground-*.bin`。
+7. 取下夹子，上电。
 
 > [!CAUTION]
-> Check one more time that your device matches the machine type before flashing.
-> Be sure you have a backup of the original firmware before diving in RTLPlayground.
+> 拆机会失去保修。混接 GND/3.3V 一般不会烧板，但接反电源或带电插拔仍有风险。
+> 没有备份就不要刷。
 
-Finally, push the Upload File Button and you're done !
+### 方式二：通过原厂 Web 界面升级（仅限管理型固件）
 
+如果设备原厂固件带固件升级页面，可上传 `installer/output/rtlplayground_oem_upgrade.bin`。
+该镜像只能用于**原厂 Web 界面**，不能用于已经运行 RTLPlayground 的设备，
+也不能用于非管理型固件。
 
-## (5) Flashing the ROM directly (hardware way, but also only way to rescue)
+### 方式三：在 RTLPlayground 内升级
 
-This procedure is the only way to flash unmanaged switches, if the ROM chip is large enough.
-This is also the only way to unbrick your device if something went wrong.
+Web 界面 → Firmware update，上传 `output/F7005/rtlplayground-*.bin` 即可。
+以后升级都走这个方式。
 
-> [!IMPORTANT]
-> You need a SOIC-8 clip to flash the ROM chip directly onboard.
-> Alternatively you can de-solder the flash chip and install a SOIC adapter).
-> For flashing the chip directly, you must use the binary file /RTLPlayground/output/rtlplayground_Version_Machine.bin
+## 首次启动与默认配置
 
-> [!CAUTION]
-> As you need to open your switch case, consider that the warranty is gone.
-
-- Disconnect power from switch.
-- Open the switch.
-- Attach the clip onto the flash chip (Red line on Pin 1, Pin 1 has a point marker).
-- Connect USB of flash programmer, the power LED on the switch will light up, check cabling if not.
-- Don't panic, mixing up GND and 3.3V usually does not destroy the switch.
-- Use IMSProg, Flashrom, or whatever Programmer to detect the chip.
-- MAKE A BACKUP (DUMP) OF THE EXISTING FIRMWARE !
-- ERASE THE ROM (BLANK) !
-- Load the firmware into IMSProg.
-- Flash is to the ROM chip.
-- Disconnect the clip from the ROM chip.
-- You're done, ready for the first boot.
-
-## (6) Connecting a serial interface (optional)
-
-You can connect a serial cable to the UART port found on all the devices, set 8N1 @ 115200 baud.
-
-## (7) Power Up
-
-When you power up the switch, the device will perform some examples and provide a minimal console
-(if wired to a serial interface), the documentation of which can be found in the source code rtlplayground.c`.
-
-## (8) The web-interface
-
-The web-interface can be reached under the [default 192.168.10.247](http://192.168.10.247) unless you
-specified an IP address in the config.txt before compilation.
-
-> [!TIP]
-> The default password is `1234`.
-
-## (9) The command line
-
-The command line is very rudimentary and mostly for testing purposes.
-The following is a boot-log with some examples:
-```
-Detecting CPU
-RTL8373 detected
-Starting up...
-  Flash controller
-
-NIC reset
-rtl8372_init called
-
-RTL837X_REG_SDS_MODES: 0x00000bed
-
-phy_config_8224 called
-
-phy_config_8224 done
-
-rtl8224_phy_enable called
-
-rtl8224_phy_enable done
-
-rtl8372_init done
-
-A minimal prompt to explore the RTL8372:
-
-CPU detected: RTL8373
-Clock register: 0x00001101
-Register 0x7b20/RTL837X_REG_SDS_MODES: 0x00000bed
-Verifying PHY settings:
-
- Port   State   Link    TxGood          TxBad           RxGood          RxBad
-1       On      Down    0x00000000      0x00000000      0x00000000      0x00000000
-2       On      Down    0x00000000      0x00000000      0x00000000      0x00000000
-3       On      Down    0x00000000      0x00000000      0x00000000      0x00000000
-4       On      Down    0x00000000      0x00000000      0x00000000      0x00000000
-5       On      2.5G    0x00000008      0x00000000      0x00000000      0x00000000
-6       On      Down    0x00000000      0x00000000      0x00000000      0x00000000
-7       On      Down    0x00000000      0x00000000      0x00000000      0x00000000
-8       On      Down    0x00000000      0x00000000      0x00000000      0x00000000
-9       NO SFP  Down    0x00000000      0x00000000      0x00000000      0x00000000
-
-> port 5 1g
-  CMD: port 5 1g
-PORT 04 1G
-
-> stat
-  CMD: stat
- Port   State   Link    TxGood          TxBad           RxGood          RxBad
-1       On      Down    0x00000000      0x00000000      0x00000000      0x00000000
-2       On      Down    0x00000000      0x00000000      0x00000000      0x00000000
-3       On      Down    0x00000000      0x00000000      0x00000000      0x00000000
-4       On      Down    0x00000000      0x00000000      0x00000000      0x00000000
-5       On      1000M   0x00000035      0x00000000      0x00000017      0x00000000
-6       On      Down    0x00000000      0x00000000      0x00000000      0x00000000
-7       On      Down    0x00000000      0x00000000      0x00000000      0x00000000
-8       On      Down    0x00000000      0x00000000      0x00000000      0x00000000
-9       NO SFP  Down    0x00000000      0x00000000      0x00000000      0x00000000
-
->
-<SFP-RX OK>
-
-<MODULE INSERTED>  Rate: 67  Encoding: 01
-Lightron Inc.   WSPXG-ES3LC-IHA 0000
-
-> stat
-  CMD: stat
- Port   State   Link    TxGood          TxBad           RxGood          RxBad
-1       On      Down    0x00000000      0x00000000      0x00000000      0x00000000
-2       On      Down    0x00000000      0x00000000      0x00000000      0x00000000
-3       On      Down    0x00000000      0x00000000      0x00000000      0x00000000
-4       On      Down    0x00000000      0x00000000      0x00000000      0x00000000
-5       On      1000M   0x00000065      0x00000000      0x0000003b      0x00000000
-6       On      Down    0x00000000      0x00000000      0x00000000      0x00000000
-7       On      Down    0x00000000      0x00000000      0x00000000      0x00000000
-8       On      Down    0x00000000      0x00000000      0x00000000      0x00000000
-9       SFP OK  10G     0x00000000      0x00000000      0x0000001c      0x00000000
-
-> sfp
-  CMD: sfp
-Rate: 67  Encoding: 01
-Lightron Inc.   WSPXG-ES3LC-IHA 0000
-```
-
-## (10) Advanced configuration
-
-You can configure more deeply the switch without the need of the console mode.
-
-While in compilation part, you might write directly to config.txt file before making the binary firmware
+编译时 `config.txt` 会被写入固件，当前默认值：
 
 ```
-nano config.txt
+ip 192.168.1.70
+gw 192.168.1.1
+netmask 255.255.255.0
 ```
 
-If you want to modify settings after the flash is done, go to the System tab and find the Startup Configuration.
+- Web 管理地址：<http://192.168.1.70>
+- 默认密码：`admin`（可在配置中使用 `passwd <新密码>` 修改）
+- 串口：8N1 @ 115200
 
-<img width="1673" height="978" alt="ADVANCED SETTINGS" src="doc/images/advanced_settings.png" />
+修改 `config.txt` 后重新 `make`，即可让设备首次启动就使用你的网络配置；
+也可以在 Web UI 的 System → Startup Configuration 中修改并保存到 Flash。
+
+### 常用配置命令
 
 ```
-ip xxx.xxx.xxx.xxx      = IP address of the switch
-gw yyy.yyy.yyy.yyy      = IP address of the gateway
-netmask zzz.zzz.zzz.zzz = Network mask of the switch 
-port x name xxx         = Name xxx the port number x
-port z 1g               = Set 1g speed for port z
-igmp on/off             = Turn IGMP on or off
+ip 192.168.1.70          # 管理 IP
+gw 192.168.1.1           # 网关
+netmask 255.255.255.0    # 子网掩码
+passwd mypassword        # 修改 Web 密码
+port 1 name uplink       # 端口命名
+port 1 1g                # 强制端口速率
+igmp on                  # 开启 IGMP Snooping
 ```
-[To be continue]
 
-Enjoy playing!
+## 串口命令行
 
-## (11) Other documents
+连接 UART 后可以看到启动日志并进入命令行，常用命令：
 
-The following documents give further documentation on specific features of the RTL837x SoCs:
-- [RTL8372/3 Feature support](doc/hardware.md)
-- [CPU Port](doc/CpuPort.md)
-- [L2 learning](doc/l2.md) 
-- [IGMP (IP-MC streaming)](doc/igmp.md)
-- [SFP+ ports](doc/sfp.md) 
-- [Trunking aka. port aggregation](doc/trunking.md)
+```
+stat        # 端口状态与收发包统计
+sfp         # SFP 模块信息
+port ...    # 端口配置
+vlan ...    # VLAN 配置
+lag ...     # 链路聚合
+mirror ...  # 端口镜像
+```
+
+配置的保存请使用 Web 界面（System → Save to Flash）。
+
+更多命令请阅读 [cmd_parser.c](cmd_parser.c)。
+
+## 已知限制与注意事项
+
+- 不提供 PoE 配置功能；PoE 由硬件自动工作。
+- DHCP 服务器、专有环路防护协议等上游未完成的功能同样缺失。
+- STP 为简化实现，远程管理交换机时请谨慎启用。
+- LED 配置参考 FG-4GT-2SX 系列，若你的板子 LED 行为异常，可参考
+  [STOCK-ANALYSIS.md](STOCK-ANALYSIS.md) 调整 `led_mux` 与 LED 全局使能寄存器。
+- 修改 `machine.c` 中的端口映射前，请先用 `stat` / `gpio` 命令确认实际走线。
+
+## 更多文档
+
+- [支持设备列表](doc/supported_devices.md)
+- [RTL8372/3 硬件功能](doc/hardware.md)
+- [SFP+ 光口](doc/sfp.md)
 - [VLAN](doc/vlan.md)
-- [Modifications and Flash replacement](doc/mods.md)
+- [链路聚合](doc/link_aggregation.md)
+- [IGMP](doc/igmp.md)
+- [STP](doc/stp.md)
+- [GPIO](doc/gpio.md)
+- [Ghidra 分析](doc/ghidra.md)
+- [原厂固件分析记录](STOCK-ANALYSIS.md)
+
+## License
+
+MIT License，见 [LICENSE](LICENSE)。上游版权归 The RTLPlayground Contributors。
