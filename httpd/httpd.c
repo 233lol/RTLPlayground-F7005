@@ -840,11 +840,12 @@ static void post_body_continue(void)
 	}
 	config_buf[pre_acc] = NUL;
 	uip_conn->appstate.tstate = TSTATE_NONE;
-	if (postbody_endpoint == POSTBODY_CMD)
+	if (postbody_endpoint == POSTBODY_CMD) {
 		run_cmd_body(config_buf);
-	else
+	} else {
 		rlb_body = config_buf;
 		run_login_body();
+	}
 }
 
 

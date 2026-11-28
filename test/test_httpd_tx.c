@@ -150,6 +150,9 @@ void send_lag(void) { }
 void send_stp(void) { }
 void send_stp_counters(void) { }
 void send_vlanlist(void) { }
+void send_cpu(void) { }
+void send_led_debug(void) { }
+void send_sec(void) { }
 
 extern uint8_t authenticated;
 

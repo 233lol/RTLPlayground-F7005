@@ -252,18 +252,16 @@ static void sec_acl_exec(__xdata uint16_t addr, __xdata uint8_t type,
 /* ------------------------------------------------------------------ */
 static void sec_acl_templates(void)
 {
+	/* Pre-packed constants: folding the shifts inside REG_SET makes sdcc
+	 * warn (116) about shifting a byte-sized object by 24 bits. */
 	REG_SET(SEC_ACL_TPL0,
-		(uint32_t)SEC_FT_DMAC0 | ((uint32_t)SEC_FT_DMAC1 << 8) |
-		((uint32_t)SEC_FT_DMAC2 << 16) | ((uint32_t)SEC_FT_SMAC0 << 24));
+		0x03020100UL); /* DMAC0 | DMAC1<<8 | DMAC2<<16 | SMAC0<<24 */
 	REG_SET(SEC_ACL_TPL0_H,
-		(uint32_t)SEC_FT_SMAC1 | ((uint32_t)SEC_FT_SMAC2 << 8) |
-		((uint32_t)SEC_FT_ETHERTYPE << 16) | ((uint32_t)SEC_FT_SELECT15 << 24));
+		0x4F060504UL); /* SMAC1 | SMAC2<<8 | ETHERTYPE<<16 | SELECT15<<24 */
 	REG_SET(SEC_ACL_TPL1,
-		(uint32_t)SEC_FT_IP4SIP0 | ((uint32_t)SEC_FT_IP4SIP1 << 8) |
-		((uint32_t)SEC_FT_IP4DIP0 << 16) | ((uint32_t)SEC_FT_IP4DIP1 << 24));
+		0x13121110UL); /* IP4SIP0 | IP4SIP1<<8 | IP4DIP0<<16 | IP4DIP1<<24 */
 	REG_SET(SEC_ACL_TPL1_H,
-		(uint32_t)SEC_FT_IPTOSPROTO | ((uint32_t)SEC_FT_L4SPORT << 8) |
-		((uint32_t)SEC_FT_L4DPORT << 16) | ((uint32_t)SEC_FT_SELECT00 << 24));
+		0x40363534UL); /* IPTOSPROTO | L4SPORT<<8 | L4DPORT<<16 | SELECT00<<24 */
 	/* Default: packets that match no rule are forwarded. */
 	REG_SET(SEC_ACL_UNMATCH, SEC_PORTS);
 	acl_tpl_done = 1;
@@ -334,13 +332,15 @@ static void sec_acl_write(void)
 	/* 3) write data bits + valid. */
 	for (sec_i = 0; sec_i < 5; sec_i++)
 		REG_SET(SEC_ITA_WDATA + (sec_i << 2), acl_dw[sec_i]);
-	REG_SET(SEC_ITA_WDATA + 16, acl_dw[4] | (1UL << SEC_RULE_VALIDBIT));
+	/* Valid bit 21 as a literal: sdcc mis-narrows (1UL << 21) in the
+	 * byte-sized SFR_DATA_0 assignment and warns (116). */
+	REG_SET(SEC_ITA_WDATA + 16, acl_dw[4] | 0x00200000UL);
 	sec_acl_exec((SEC_ACLRULE_DATA << 7) | sec_a_idx, SEC_TLB_TYPE_ACLRULE, 1);
 
 	/* 4) action: permit = forward (FWD ctrl + copy); drop = nothing. */
 	if (r->act == 0) {
 		REG_SET(SEC_ITA_WDATA, 0);
-		REG_SET(SEC_ITA_WDATA + 4, (uint32_t)0x3F << 21); /* fwdPmsk */
+		REG_SET(SEC_ITA_WDATA + 4, 0x07E00000UL); /* fwdPmsk: 0x3F << 21 */
 		REG_SET(SEC_ITA_WDATA + 8, 0);
 		REG_SET(SEC_ACL_ACT_CTRL + (sec_a_idx << 2), 0x20);	/* FWD bit5 */
 	} else {

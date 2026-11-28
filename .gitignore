@@ -1,7 +1,7 @@
 output/
-version.h
-html_data.c
-html_data.h
+/version.h
+/html_data.c
+/html_data.h
 *.bin
 *.ihx
 *.img
@@ -13,3 +13,4 @@ html_data.h
 *.rst
 *.lk
 *.asm.tmp
+test/build/
