@@ -1168,17 +1168,19 @@ __code const struct machine machine = {
 	.phys_to_log_port = {4, 5, 6, 7, 8, 3, 0, 0, 0},
 	.is_sfp = {0, 0, 0, 2, 0, 0, 0, 0, 1},
 
-	// Left SFP port
+	// Left SFP port: EEPROM on I2C bus 1 (SDA1 GPIO49 / SCL1 GPIO48)
 	.sfp_port[0].pin_detect = GPIO38,
 	.sfp_port[0].pin_los = GPIO_NA,
+	.sfp_port[0].pin_tx_disable = GPIO_NA,
 	.sfp_port[0].sds = 1,
-	.sfp_port[0].i2c = I2CBUS( GPIO47_I2C_SDA0, GPIO46_I2C_SCL0 ),
+	.sfp_port[0].i2c = I2CBUS( GPIO49_I2C_SDA1, GPIO48_I2C_SCL1 ),
 
-	// Right SFP port
+	// Right SFP port: EEPROM on I2C bus 0 (SDA0 GPIO47 / SCL0 GPIO46)
 	.sfp_port[1].pin_detect = GPIO37,
 	.sfp_port[1].pin_los = GPIO_NA,
+	.sfp_port[1].pin_tx_disable = GPIO_NA,
 	.sfp_port[1].sds = 0,
-	.sfp_port[1].i2c = I2CBUS( GPIO49_I2C_SDA1, GPIO48_I2C_SCL1 ),
+	.sfp_port[1].i2c = I2CBUS( GPIO47_I2C_SDA0, GPIO46_I2C_SCL0 ),
 
 	.reset_pin = GPIO_NA,
 	// T25S40 on this board needs single-IO flash reads.
